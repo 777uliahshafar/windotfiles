@@ -129,9 +129,58 @@ Return
 ;=========================================
 
 !l::
-    WhichWindow("ahk_exe chrome.exe", "chrome.exe")
+    WinGet, winList, List, ahk_exe chrome.exe
+    validWindows := []
+
+    Loop, %winList% {
+        hwnd := winList%A_Index%
+        WinGetTitle, title, ahk_id %hwnd%
+        WinGetPos, , , w, h, ahk_id %hwnd%
+        if (title != "" && w > 0 && h > 0) {
+            validWindows.Push(hwnd)
+        }
+    }
+
+    total := validWindows.MaxIndex()
+    if (!total || total < 1) {
+        Run, chrome.exe
+    } else if (total = 1) {
+        hwnd := validWindows[1]
+        WinGet, minMax, MinMax, ahk_id %hwnd%
+        if (minMax = -1)
+            WinRestore, ahk_id %hwnd%
+        WinActivate, ahk_id %hwnd%
+    } else {
+        activeHwnd := WinExist("A")
+        currentPos := 0
+
+        ; Cari tahu apakah jendela yang sedang aktif saat ini adalah salah satu jendela Chrome
+        for idx, hwnd in validWindows {
+            if (hwnd = activeHwnd) {
+                currentPos := idx
+                break
+            }
+        }
+
+        ; Jika sudah di jendela Chrome, geser ke jendela berikutnya; jika dari luar Chrome, mulai dari pertama
+        if (currentPos > 0) {
+            nextPos := currentPos + 1
+            if (nextPos > total)
+                nextPos := 1
+        } else {
+            nextPos := 1
+        }
+
+        targetHwnd := validWindows[nextPos]
+        WinGet, minMax, MinMax, ahk_id %targetHwnd%
+        if (minMax = -1)
+            WinRestore, ahk_id %targetHwnd%
+        WinActivate, ahk_id %targetHwnd%
+        WinWaitActive, ahk_id %targetHwnd%, , 0.5
+    }
+
     ToolTip, Zotero(P) Terminal(J) Sioyek(K) Chrome(N), 695, 95
-SetTimer, RemoveToolTip, -1500
+    SetTimer, RemoveToolTip, -1500
 Return
 
 !k::
@@ -153,7 +202,7 @@ SetTimer, RemoveToolTip, -1500
 }
 Return
 
-!h::
+!m::
     WhichWindow("ahk_exe zotero.exe", "zotero.exe")
     ToolTip, quit sioyek before rename zotfile, 695, 95
 SetTimer, RemoveToolTip, -1500
