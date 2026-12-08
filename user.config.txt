@@ -45,7 +45,6 @@ highlight_color_c    0.54510 0.91373 0.99216
 new_command _translate_selected_text python -m sioyek.translate "%{sioyek_path}" "%{selected_text}"
 new_command _translate_current_line_text python -m sioyek.translate "%{sioyek_path}" "%{line_text}"
 
-
 keys
 ----
 move_down;move_down;move_down;move_down;move_down;move_down;move_down <C-j>
@@ -67,6 +66,8 @@ command <f2>
 toggle_mouse_drag_mode <f1>
 
 toggle_smooth_scroll_mode <C-i>
+move_down_smooth <pagedown>
+move_up_smooth <pageup>
 
 open_prev_doc o
 open_document_embedded_from_current_path O
@@ -91,7 +92,6 @@ zoom_in_cursor
 fit_to_page_width_smart =
 zoom_in J
 zoom_out K
-
 
 unbound <f10>
 unbound <f9>
