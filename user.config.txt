@@ -20,7 +20,8 @@ ruler_x_padding 40.0
 visual_mark_next_page_fraction	0.50
 visual_mark_next_page_threshold	0.25
 visual_mark_color 0.0 0.0 0.0 0.5
-use_ruler_to_highlight_synctex_line 0 #no line sioyek in vimtexview
+#no line sioyek in vimtexview
+use_ruler_to_highlight_synctex_line 0
 move_screen_ratio 0.5
 inverse_search_command "C:\Users\uliah\scoop\shims\nvim.exe" -r -g %1:%2
 font_size 18
