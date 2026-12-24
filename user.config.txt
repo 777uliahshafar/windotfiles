@@ -19,7 +19,9 @@ ruler_padding 50.0
 ruler_x_padding 40.0
 visual_mark_next_page_fraction	0.50
 visual_mark_next_page_threshold	0.25
-visual_mark_color 0.0 0.0 0.0 0.5
+visual_mark_color 0.0 0.0 0.0 0.125
+#visual mark show only underline
+ruler_display_mode slit
 #no line sioyek in vimtexview
 use_ruler_to_highlight_synctex_line 0
 move_screen_ratio 0.5
