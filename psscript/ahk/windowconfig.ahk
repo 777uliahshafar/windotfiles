@@ -101,7 +101,53 @@ WhichWindow(winTitle, winProg){
 ; RESIZE WINDOW
 ;=========================================
 
-F12::ToggleLayoutF12()
+Home::
+    ; Tunggu hingga tombol Home dilepas, maksimal 0.3 detik (300 ms)
+    ; Ubah T0.3 menjadi T0.4 atau T0.5 jika dirasa terlalu cepat
+    KeyWait, Home, T0.3
+    
+    if (ErrorLevel) {
+        ; --- TEKAN LAMA (HOLD): MAXIMIZE / RESTORE ---
+        WinGet, active_id, ID, A
+        WinGetClass, class, ahk_id %active_id%
+
+        if (class = "CabinetWClass") {
+            Send !{Enter}
+        } else {
+            WinGet, windowState, MinMax, ahk_id %active_id%
+            
+            if (windowState = 1) {
+                ; --- RESTORE PHASE ---
+                WinRestore, ahk_id %active_id%
+                
+                saved_X := WinX_%active_id%
+                saved_Y := WinY_%active_id%
+                saved_W := WinW_%active_id%
+                saved_H := WinH_%active_id%
+                
+                if (saved_X != "") {
+                    WinMove, ahk_id %active_id%,, %saved_X%, %saved_Y%, %saved_W%, %saved_H%
+                }
+            } else {
+                ; --- MAXIMIZE PHASE ---
+                WinGetPos, current_X, current_Y, current_W, current_H, ahk_id %active_id%
+                
+                WinX_%active_id% := current_X
+                WinY_%active_id% := current_Y
+                WinW_%active_id% := current_W
+                WinH_%active_id% := current_H
+                
+                WinMaximize, ahk_id %active_id%
+            }
+        }
+        
+        ; Tunggu sampai tombol dilepas agar tidak memicu berulang kali saat masih ditahan
+        KeyWait, Home
+    } else {
+        ; --- TEKAN SEBENTAR (TAP): TOGGLE LAYOUT ---
+        ToggleLayoutF12()
+    }
+return
 
 ToggleLayoutF12() {
     static f12_layout_toggle := false
@@ -117,11 +163,10 @@ ToggleLayoutF12() {
     }
 }
 
-!f12::
-^f12::
-FixedWindow("ahk_exe WindowsTerminal.exe", 0, 49.9999)
-FixedWindow("ahk_exe sioyek.exe" , 49.9999, 49.9999)
-AltWindow("ahk_exe chrome.exe" , 49.9999, 49.99999)
+F11::
+FixedWindow("ahk_exe WindowsTerminal.exe", 0, 49.95)
+FixedWindow("ahk_exe sioyek.exe", 50.05, 49.95)
+AltWindow("ahk_exe chrome.exe", 50.05, 49.95)
 Return
 
 ;=========================================
@@ -209,20 +254,69 @@ SetTimer, RemoveToolTip, -1500
 Return
 
 !j::
-KeyWait,j,T0.3 ;wait 0.5 seconds for release key
-If (ErrorLevel) ;more than 0.5 sec have passed
-{
-    WhichWindow("ahk_exe WindowsTerminal.exe", "WindowsTerminal.exe")
-    FixedWindow("ahk_exe WindowsTerminal.exe", 0, 49.9999)
-    FixedWindow("ahk_exe sioyek.exe" , 49.9999, 49.9999)
-KeyWait,j ;prevent sending n after notepad opened
-}
-Else
-{
-    WhichWindow("ahk_exe WindowsTerminal.exe", "wt.exe")
-    ToolTip, Zotero(P) Terminal(J) Sioyek(K) Chrome(N), 695, 95
-SetTimer, RemoveToolTip, -1500
-}
+    KeyWait, j, T0.3 ; tunggu 0.3 detik untuk pelepasan tombol
+    If (ErrorLevel) ; jika ditahan lebih dari 0.3 detik
+    {
+        WhichWindow("ahk_exe WindowsTerminal.exe", "WindowsTerminal.exe")
+        FixedWindow("ahk_exe WindowsTerminal.exe", 0, 49.9999)
+        FixedWindow("ahk_exe sioyek.exe", 49.9999, 49.9999)
+        KeyWait, j ; mencegah tombol terkirim ulang
+    }
+    Else ; jika ditekan singkat (lakukan loop jendela Windows Terminal)
+    {
+        WinGet, winList, List, ahk_exe WindowsTerminal.exe
+        validWindows := []
+
+        Loop, %winList% {
+            hwnd := winList%A_Index%
+            WinGetTitle, title, ahk_id %hwnd%
+            WinGetPos, , , w, h, ahk_id %hwnd%
+            if (title != "" && w > 0 && h > 0) {
+                validWindows.Push(hwnd)
+            }
+        }
+
+        total := validWindows.MaxIndex()
+        if (!total || total < 1) {
+            Run, wt.exe
+        } else if (total = 1) {
+            hwnd := validWindows[1]
+            WinGet, minMax, MinMax, ahk_id %hwnd%
+            if (minMax = -1)
+                WinRestore, ahk_id %hwnd%
+            WinActivate, ahk_id %hwnd%
+        } else {
+            activeHwnd := WinExist("A")
+            currentPos := 0
+
+            ; Cari tahu apakah jendela yang sedang aktif saat ini adalah salah satu jendela Windows Terminal
+            for idx, hwnd in validWindows {
+                if (hwnd = activeHwnd) {
+                    currentPos := idx
+                    break
+                }
+            }
+
+            ; Jika sudah di jendela Terminal, geser ke jendela berikutnya; jika dari luar, mulai dari pertama
+            if (currentPos > 0) {
+                nextPos := currentPos + 1
+                if (nextPos > total)
+                    nextPos := 1
+            } else {
+                nextPos := 1
+            }
+
+            targetHwnd := validWindows[nextPos]
+            WinGet, minMax, MinMax, ahk_id %targetHwnd%
+            if (minMax = -1)
+                WinRestore, ahk_id %targetHwnd%
+            WinActivate, ahk_id %targetHwnd%
+            WinWaitActive, ahk_id %targetHwnd%, , 0.5
+        }
+
+        ToolTip, Zotero(P) Terminal(J) Sioyek(K) Chrome(N), 695, 95
+        SetTimer, RemoveToolTip, -1500
+    }
 Return
 
 ;=========================================
@@ -256,54 +350,7 @@ return
 ;=========================================
 ; TOGGLE MAXIMIZE
 ;=========================================
-$!enter::
-$F11::
-    ; 1. Grab the active window ID
-    WinGet, active_id, ID, A
-    WinGetClass, class, ahk_id %active_id%
 
-    ; 2. Let File Explorer handle Properties natively
-    if (class = "CabinetWClass") {
-        Send !{Enter}
-        return
-    }
-
-    ; 3. Instantly force Alt up to prevent Windows glitches (Removes the slowness!)
-    Send {Alt up}
-
-    ; 4. Check if window is maximized (1) or not
-    WinGet, windowState, MinMax, ahk_id %active_id%
-    
-    if (windowState = 1) {
-        ; --- RESTORE PHASE ---
-        ; Tell Windows to restore the window
-        WinRestore, ahk_id %active_id%
-        
-        ; Fetch our secretly saved coordinates for this specific window
-        saved_X := WinX_%active_id%
-        saved_Y := WinY_%active_id%
-        saved_W := WinW_%active_id%
-        saved_H := WinH_%active_id%
-        
-        ; Force the window back to the exact Snapped size and position
-        if (saved_X != "") {
-            WinMove, ahk_id %active_id%,, %saved_X%, %saved_Y%, %saved_W%, %saved_H%
-        }
-    } else {
-        ; --- MAXIMIZE PHASE ---
-        ; Save the EXACT current X, Y, Width, and Height before changing anything
-        WinGetPos, current_X, current_Y, current_W, current_H, ahk_id %active_id%
-        
-        ; Store them in variables uniquely tied to this window's ID
-        WinX_%active_id% := current_X
-        WinY_%active_id% := current_Y
-        WinW_%active_id% := current_W
-        WinH_%active_id% := current_H
-        
-        ; Now instantly maximize it
-        WinMaximize, ahk_id %active_id%
-    }
-return
 
 #enter::
 Process, Exist, WindowsTerminal.exe
@@ -561,8 +608,8 @@ Win + Space          Switch desktop
 Win + Tab            Task View
 Alt + Shift + enter  zoompane window
 Shift + Alt + Arrow  Resize terminal pane
-Ctrl + Home          Toggle dark/light mode
-Home                 Always on top
+Ctrl + End          Toggle dark/light mode
+F12                 Always on top
 End 		     Switch AltTab()
 F11/!enter	     FullScreen
 F12 /!F12/^F12	     Windows Size 
@@ -929,7 +976,7 @@ F3:: Send, {Alt down}{Alt up}hvh {enter} ;paste formating
 #SingleInstance Force
 SendMode Input
 
-^Home::
+^End::
     RegRead, mode, HKEY_CURRENT_USER, Software\Microsoft\Windows\CurrentVersion\Themes\Personalize, AppsUseLightTheme
 
     if (mode = 1)
@@ -965,7 +1012,7 @@ return
 ; Press Ctrl+Shift+Space again set the window to no longer be always on top.
 ; Source: https://www.howtogeek.com/196958/the-3-best-ways-to-make-a-window-always-on-top-on-windows
 
-Home::
+F12::
     WinGet, ExStyle, ExStyle, A
     WinGetTitle, Title, A
 

@@ -47,8 +47,8 @@ new_command _translate_current_line_text python -m sioyek.translate "%{sioyek_pa
 
 keys
 ----
-move_down;move_down;move_down;move_down;move_down;move_down;move_down <C-j>
-move_up;move_up;move_up;move_up;move_up;move_up;move_up <C-k>
+move_down <pagedown>
+move_up <pageup>
 
 move_left l
 goto_left_smart H
@@ -66,8 +66,8 @@ command <f2>
 toggle_mouse_drag_mode <f1>
 
 toggle_smooth_scroll_mode <C-i>
-move_down_smooth <pagedown>
-move_up_smooth <pageup>
+move_down_smooth j
+move_up_smooth k
 
 open_prev_doc o
 open_document_embedded_from_current_path O

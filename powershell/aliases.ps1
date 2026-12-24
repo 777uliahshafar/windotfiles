@@ -261,6 +261,12 @@ function mayar
     & 'nvim' '.\preface.tex'
 }
 
+function risetrookie
+{
+    cd 'D:\riset_rookie\subfiles'
+    & 'nvim' '.\preface_bima.tex'
+}
+
 
 function git_personal
 {
@@ -327,4 +333,5 @@ Set-Alias el element
 Set-Alias vp obsprop
 Set-Alias mr mayar
 Set-Alias me mayae
+Set-Alias mk risetrookie
 
