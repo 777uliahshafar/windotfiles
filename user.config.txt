@@ -33,7 +33,7 @@ case_sensitive_search 0
 wheel_zoom_on_cursor 1
 smooth_scroll_speed 6
 smooth_scroll drag 2000
-
+smooth_move_max_velocity 1070.0
 
 highlight_color_a 		0.94510 0.98039 0.54902
 highlight_color_q		0.31373 0.98039 0.48235
